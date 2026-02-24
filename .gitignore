@@ -1,0 +1,33 @@
+# Временные файлы
+*.tmp
+*.log
+*.pid
+*.bak
+*.swp
+.DS_Store
+
+# Папки с зависимостями
+yay/
+node_modules/
+vendor/
+
+# Конфиденциальные данные
+*.tfvars
+*.tfstate
+*.tfstate.backup
+.terraform/
+kubeconfig*
+*.kubeconfig
+**/.kube/config
+
+# Скриншоты (они будут в архиве отдельно)
+screenshots/
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# Временные скрипты
+temp/
+test-*
+*.sh.swp
