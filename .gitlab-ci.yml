@@ -58,11 +58,16 @@ deploy-loadgenerator:
   tags:
     - docker
   before_script:
-    - apk add --no-cache curl bash openssl
+    - apk add --no-cache curl bash openssl python3 py3-pip
     # kubectl
     - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
     - chmod +x kubectl
     - mv kubectl /usr/local/bin/
+    # gke-gcloud-auth-plugin
+    - curl -LO https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-497.0.0-linux-x86_64.tar.gz
+    - tar -xf google-cloud-cli-*.tar.gz
+    - ./google-cloud-sdk/install.sh --quiet --no-python
+    - export PATH=$PATH:$PWD/google-cloud-sdk/bin
     # helm
     - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
     # kubeconfig
@@ -81,6 +86,3 @@ deploy-loadgenerator:
     - master
   needs:
     - push-loadgenerator
-  environment:
-    name: production
-    url: http://104.197.88.11
