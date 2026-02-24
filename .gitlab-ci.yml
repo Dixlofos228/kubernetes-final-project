@@ -4,62 +4,77 @@ stages:
   - deploy
 
 variables:
-  IMAGE_NAME: yourdockerhubusername/loadgenerator
-  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  CI_REGISTRY_IMAGE: docker.io/senb0/loadgenerator
 
-# ------------------------
-# BUILD
-# ------------------------
-build:
+services:
+  - docker:20.10.16-dind
+
+# ---------------- BUILD ----------------
+
+build-loadgenerator:
   stage: build
-  image: docker:latest
-  services:
-    - docker:dind
-  script:
-    - docker build -t $IMAGE_NAME:$IMAGE_TAG .
-  only:
-    - master
-
-# ------------------------
-# PUSH
-# ------------------------
-push:
-  stage: push
-  image: docker:latest
-  services:
-    - docker:dind
-  script:
-    - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-    - docker push $IMAGE_NAME:$IMAGE_TAG
-  only:
-    - master
-
-# ------------------------
-# DEPLOY (GKE)
-# ------------------------
-deploy:
-  stage: deploy
-  image: google/cloud-sdk:latest
+  image: docker:20.10.16
+  tags:
+    - docker
   before_script:
-    # Сохраняем ключ
-    - echo "$GCP_SERVICE_ACCOUNT_KEY" > key.json
-
-    # Авторизация
-    - gcloud auth activate-service-account --key-file=key.json
-    - gcloud config set project $GCP_PROJECT_ID
-
-    # Устанавливаем плагин (если вдруг нет)
-    - gcloud components install gke-gcloud-auth-plugin --quiet || true
-
-    # Получаем доступ к кластеру
-    - gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE
-
+    - apk add --no-cache curl bash
+    - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
   script:
-    # Обновляем образ в deployment
-    - kubectl set image deployment/loadgenerator loadgenerator=$IMAGE_NAME:$IMAGE_TAG
-
-    # Проверяем rollout
-    - kubectl rollout status deployment/loadgenerator
-
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA -f Final_project/src/loadgenerator/Dockerfile Final_project/src/loadgenerator
+    - mkdir -p images
+    - docker save $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA | gzip > images/loadgenerator.tar.gz
+  artifacts:
+    paths:
+      - images/
+    expire_in: 1 hour
   only:
-    - master 
+    - master
+
+# ---------------- PUSH ----------------
+
+push-loadgenerator:
+  stage: push
+  image: docker:20.10.16
+  tags:
+    - docker
+  before_script:
+    - apk add --no-cache curl bash
+    - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
+  script:
+    - docker load < images/loadgenerator.tar.gz
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+  only:
+    - master
+  needs:
+    - build-loadgenerator
+
+# ---------------- DEPLOY ----------------
+
+deploy-loadgenerator:
+  stage: deploy
+  image: google/cloud-sdk:alpine
+  tags:
+    - docker
+  before_script:
+    - apk add --no-cache curl bash openssl
+    - echo "$GCP_SERVICE_KEY" > gcp-key.json
+    - gcloud auth activate-service-account --key-file=gcp-key.json
+    - gcloud container clusters get-credentials YOUR_CLUSTER_NAME --zone YOUR_ZONE --project YOUR_PROJECT_ID
+    - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  script:
+    - kubectl get nodes
+    - helm upgrade --install loadgenerator ./helm-charts/loadgenerator \
+        --namespace online-boutique \
+        --create-namespace \
+        --set image.repository=$CI_REGISTRY_IMAGE \
+        --set image.tag=$CI_COMMIT_SHORT_SHA \
+        --set env.config.USERS=10 \
+        --wait
+  only:
+    - master
+  needs:
+    - push-loadgenerator
+  environment:
+    name: production
