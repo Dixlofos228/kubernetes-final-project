@@ -33,8 +33,17 @@ build-loadgenerator:
   tags:
     - docker
   script:
+    - echo "🔨 Building image..."
     - docker build -t $CI_REGISTRY_IMAGE/loadgenerator:$CI_COMMIT_SHORT_SHA -f Final_project/src/loadgenerator/Dockerfile Final_project/src/loadgenerator
     - docker tag $CI_REGISTRY_IMAGE/loadgenerator:$CI_COMMIT_SHORT_SHA $CI_REGISTRY_IMAGE/loadgenerator:latest
+    - echo "💾 Saving image to artifacts..."
+    - mkdir -p images
+    - docker save $CI_REGISTRY_IMAGE/loadgenerator:$CI_COMMIT_SHORT_SHA | gzip > images/loadgenerator.tar.gz
+    - ls -lh images/
+  artifacts:
+    paths:
+      - images/
+    expire_in: 1 hour
   only:
     - master
 
@@ -44,6 +53,11 @@ push-loadgenerator:
   tags:
     - docker
   script:
+    - echo "📦 Loading image from artifacts..."
+    - ls -lh images/
+    - docker load < images/loadgenerator.tar.gz
+    - docker images | grep loadgenerator
+    - echo "🚀 Pushing image to registry..."
     - docker push $CI_REGISTRY_IMAGE/loadgenerator:$CI_COMMIT_SHORT_SHA
     - docker push $CI_REGISTRY_IMAGE/loadgenerator:latest
   only:
@@ -57,12 +71,15 @@ deploy-loadgenerator:
   tags:
     - docker
   script:
+    - echo "🚀 Deploying with Helm..."
+    - kubectl get nodes
     - helm upgrade --install loadgenerator ./helm-charts/loadgenerator
       --namespace online-boutique
       --set image.repository=$CI_REGISTRY_IMAGE/loadgenerator
       --set image.tag=$CI_COMMIT_SHORT_SHA
       --set env.config.USERS=10
       --wait
+    - kubectl get pods -n online-boutique | grep loadgenerator
   only:
     - master
   needs:
