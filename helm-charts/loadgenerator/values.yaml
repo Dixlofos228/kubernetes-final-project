@@ -1,0 +1,45 @@
+# Default values for loadgenerator
+replicaCount: 1
+
+image:
+  repository: gcr.io/online-boutique-final/loadgenerator
+  tag: v0.5.2
+  pullPolicy: IfNotPresent
+
+env:
+  # ConfigMap values
+  config:
+    FRONTEND_ADDR: "frontend:80"
+    USERS: "10"
+  
+  # Secrets (to be added later if needed)
+  secrets: {}
+
+resources:
+  requests:
+    cpu: 300m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+serviceAccount:
+  create: true
+  name: "loadgenerator"
+
+securityContext:
+  fsGroup: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  runAsUser: 1000
+
+podSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  privileged: false
+  readOnlyRootFilesystem: true
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
