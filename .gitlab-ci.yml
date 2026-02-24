@@ -48,29 +48,13 @@ push-loadgenerator:
 
 deploy-loadgenerator:
   stage: deploy
-  image: dtzar/helm-kubectl:3.9
+  image: alpine/helm:3.9.0
   tags:
     - docker
-  before_script:
-    - apk add --no-cache curl
-    # Установка только gke-gcloud-auth-plugin (без всего SDK)
-    - curl -LO https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl
-    - chmod +x kubectl
-    - mv kubectl /usr/local/bin/
-    # Скачиваем только плагин
-    - curl -LO https://storage.googleapis.com/kubernetes-release/release/v1.26.0/bin/linux/amd64/kubectl
-    - chmod +x kubectl
-    - mv kubectl /usr/local/bin/
-    # Установка gke-gcloud-auth-plugin
-    - curl -LO https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-linux-x86_64.tar.gz
-    - tar -xf google-cloud-cli-linux-x86_64.tar.gz
-    - ./google-cloud-sdk/install.sh --quiet --no-python
-    - export PATH=$PATH:$PWD/google-cloud-sdk/bin
   script:
     - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
     - export KUBECONFIG=$PWD/kubeconfig
-    - gke-gcloud-auth-plugin --version
-    - kubectl get nodes
+    - helm version
     - helm upgrade --install loadgenerator ./helm-charts/loadgenerator --namespace online-boutique --set image.repository=$CI_REGISTRY_IMAGE --set image.tag=$CI_COMMIT_SHORT_SHA --set env.config.USERS=10 --wait
   only:
     - master
