@@ -6,15 +6,12 @@ stages:
 variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
-  CI_REGISTRY_IMAGE: $CI_REGISTRY/$CI_PROJECT_PATH
 
 services:
   - docker:20.10.16-dind
 
 before_script:
   - apt-get update && apt-get install -y curl bash gettext
-  - echo "KUBE_CONFIG is set: ${KUBE_CONFIG:+yes}"
-  - echo "KUBE_CONFIG length: ${#KUBE_CONFIG}"
   - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
   - chmod +x kubectl
   - mkdir -p $HOME/bin
@@ -57,16 +54,8 @@ deploy-loadgenerator:
   tags:
     - docker
   script:
-    - helm upgrade --install loadgenerator ./helm-charts/loadgenerator
-      --namespace online-boutique
-      --set image.repository=$CI_REGISTRY_IMAGE/loadgenerator
-      --set image.tag=$CI_COMMIT_SHORT_SHA
-      --set env.config.USERS=10
-      --wait
+    - helm upgrade --install loadgenerator ./helm-charts/loadgenerator --namespace online-boutique --set image.repository=$CI_REGISTRY_IMAGE/loadgenerator --set image.tag=$CI_COMMIT_SHORT_SHA --set env.config.USERS=10 --wait
   only:
     - master
   needs:
     - push-loadgenerator
-  environment:
-    name: production
-    url: http://$INGRESS_IP
