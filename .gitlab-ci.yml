@@ -51,6 +51,16 @@ deploy-loadgenerator:
   image: dtzar/helm-kubectl:3.9
   tags:
     - docker
+  before_script:
+    - apk add --no-cache curl
+    # Установка gke-gcloud-auth-plugin
+    - curl -LO https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl
+    - chmod +x kubectl
+    - mv kubectl /usr/local/bin/
+    - curl -LO https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-linux-x86_64.tar.gz
+    - tar -xf google-cloud-cli-linux-x86_64.tar.gz
+    - ./google-cloud-sdk/install.sh --quiet
+    - export PATH=$PATH:$PWD/google-cloud-sdk/bin
   script:
     - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
     - export KUBECONFIG=$PWD/kubeconfig
