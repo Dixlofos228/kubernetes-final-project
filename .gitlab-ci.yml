@@ -11,25 +11,28 @@ variables:
 services:
   - docker:20.10.16-dind
 
-before_script:
-  - apk add --no-cache curl bash gettext
-  - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
-  - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
-  - export KUBECONFIG=$PWD/kubeconfig
-  - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
-  - chmod +x kubectl
-  - mkdir -p $HOME/bin
-  - mv kubectl $HOME/bin/
-  - export PATH=$HOME/bin:$PATH
-  - curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
-  - chmod 700 get_helm.sh
-  - ./get_helm.sh
+# Общий before_script для build и push
+.build-push-before: &build-push-before
+  before_script:
+    - apk add --no-cache curl bash gettext
+    - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
+    - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
+    - export KUBECONFIG=$PWD/kubeconfig
+    - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
+    - chmod +x kubectl
+    - mkdir -p $HOME/bin
+    - mv kubectl $HOME/bin/
+    - export PATH=$HOME/bin:$PATH
+    - curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+    - chmod 700 get_helm.sh
+    - ./get_helm.sh
 
 build-loadgenerator:
   stage: build
   image: docker:20.10.16-dind
   tags:
     - docker
+  <<: *build-push-before
   script:
     - echo "🔨 Building image..."
     - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA -f Final_project/src/loadgenerator/Dockerfile Final_project/src/loadgenerator
@@ -50,6 +53,7 @@ push-loadgenerator:
   image: docker:20.10.16-dind
   tags:
     - docker
+  <<: *build-push-before
   script:
     - echo "📦 Loading image from artifacts..."
     - ls -lh images/
@@ -57,7 +61,6 @@ push-loadgenerator:
     - docker images | grep loadgenerator
     - echo "🚀 Pushing to Docker Hub..."
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
-    # - docker push $CI_REGISTRY_IMAGE:latest  # Временно отключаем
     - echo "✅ Push complete"
   only:
     - master
@@ -69,8 +72,14 @@ deploy-loadgenerator:
   image: alpine/helm:3.9.0
   tags:
     - docker
+  before_script:
+    # Только kubeconfig для deploy
+    - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
+    - export KUBECONFIG=$PWD/kubeconfig
   script:
     - echo "🚀 Deploying with Helm..."
+    - helm version
+    - kubectl get nodes
     - helm upgrade --install loadgenerator ./helm-charts/loadgenerator
       --namespace online-boutique
       --set image.repository=$CI_REGISTRY_IMAGE
