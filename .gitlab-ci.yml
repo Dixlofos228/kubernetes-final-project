@@ -13,10 +13,12 @@ services:
 
 before_script:
   - apt-get update && apt-get install -y curl bash gettext
-  # Установка kubectl
+  # Установка kubectl в домашнюю директорию
   - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
   - chmod +x kubectl
-  - mv kubectl /usr/local/bin/
+  - mkdir -p $HOME/bin
+  - mv kubectl $HOME/bin/
+  - export PATH=$HOME/bin:$PATH
   # Установка helm
   - curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
   - chmod 700 get_helm.sh
@@ -24,6 +26,7 @@ before_script:
   # Настройка доступа к кластеру
   - echo "$KUBE_CONFIG" | base64 -d > kubeconfig
   - export KUBECONFIG=$PWD/kubeconfig
+  - kubectl version --client || true
 
 build-loadgenerator:
   stage: build
@@ -69,5 +72,3 @@ deploy-loadgenerator:
   environment:
     name: production
     url: http://$INGRESS_IP
-
-    #
