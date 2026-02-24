@@ -11,7 +11,7 @@ services:
   - docker:20.10.16-dind
 
 before_script:
-  - apt-get update && apt-get install -y curl bash gettext
+  - apk add --no-cache curl bash gettext
   - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
   - chmod +x kubectl
   - mkdir -p $HOME/bin
