@@ -13,25 +13,18 @@ services:
 
 before_script:
   - apt-get update && apt-get install -y curl bash gettext
-  # ОТЛАДКА: проверяем переменную
   - echo "KUBE_CONFIG is set: ${KUBE_CONFIG:+yes}"
   - echo "KUBE_CONFIG length: ${#KUBE_CONFIG}"
-  - echo "$KUBE_CONFIG" | head -c 50
-  # Установка kubectl
   - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
   - chmod +x kubectl
   - mkdir -p $HOME/bin
   - mv kubectl $HOME/bin/
   - export PATH=$HOME/bin:$PATH
-  # Установка helm
   - curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
   - chmod 700 get_helm.sh
   - ./get_helm.sh
-  # Настройка доступа к кластеру
-  - echo "$KUBE_CONFIG" | base64 -d > kubeconfig || echo "❌ Failed to decode KUBE_CONFIG"
+  - echo "$KUBE_CONFIG" | base64 -d > kubeconfig
   - export KUBECONFIG=$PWD/kubeconfig
-  - kubectl version --client || true
-  - kubectl get nodes || echo "❌ Cannot connect to cluster"
 
 build-loadgenerator:
   stage: build
