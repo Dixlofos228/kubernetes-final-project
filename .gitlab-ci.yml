@@ -58,7 +58,7 @@ deploy-loadgenerator:
   tags:
     - docker
   before_script:
-    - apk add --no-cache curl bash
+    - apk add --no-cache curl bash openssl
     # kubectl
     - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
     - chmod +x kubectl
