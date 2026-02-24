@@ -12,6 +12,8 @@ services:
 
 before_script:
   - apk add --no-cache curl bash gettext
+  - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
+  - export KUBECONFIG=$PWD/kubeconfig
   - curl -LO "https://dl.k8s.io/release/v1.26.0/bin/linux/amd64/kubectl"
   - chmod +x kubectl
   - mkdir -p $HOME/bin
@@ -20,8 +22,6 @@ before_script:
   - curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
   - chmod 700 get_helm.sh
   - ./get_helm.sh
-  - echo "$KUBE_CONFIG" | base64 -d > kubeconfig
-  - export KUBECONFIG=$PWD/kubeconfig
 
 build-loadgenerator:
   stage: build
