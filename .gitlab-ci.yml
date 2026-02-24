@@ -6,7 +6,7 @@ stages:
 variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
-  CI_REGISTRY: gitlab.skillbox.ru:5050
+  CI_REGISTRY: registry.gitlab.com
   CI_REGISTRY_IMAGE: $CI_REGISTRY/alex_ignatenko/kubernetes-final-project
 
 services:
@@ -14,7 +14,7 @@ services:
 
 before_script:
   - apk add --no-cache curl bash gettext
-  # Логинимся в правильный registry
+  # Логинимся в registry.gitlab.com
   - echo "$CI_JOB_TOKEN" | docker login -u gitlab-ci-token --password-stdin $CI_REGISTRY
   # Склеиваем части kubeconfig и декодируем
   - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
