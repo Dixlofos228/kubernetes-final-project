@@ -80,12 +80,7 @@ deploy-loadgenerator:
   script:
     - echo "🚀 Deploying with Helm..."
     - kubectl get nodes
-    - helm upgrade --install loadgenerator ./helm-charts/loadgenerator
-      --namespace online-boutique
-      --set image.repository=$CI_REGISTRY_IMAGE/loadgenerator
-      --set image.tag=$CI_COMMIT_SHORT_SHA
-      --set env.config.USERS=10
-      --wait
+    - helm upgrade --install loadgenerator ./helm-charts/loadgenerator --namespace online-boutique --set image.repository=$CI_REGISTRY_IMAGE/loadgenerator --set image.tag=$CI_COMMIT_SHORT_SHA --set env.config.USERS=10 --wait
     - kubectl get pods -n online-boutique | grep loadgenerator
   only:
     - master
