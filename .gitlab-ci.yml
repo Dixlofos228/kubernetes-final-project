@@ -6,13 +6,16 @@ stages:
 variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
-  CI_REGISTRY_IMAGE: registry.gitlab.com/alex_ignatenko/kubernetes-final-project
+  CI_REGISTRY: gitlab.skillbox.ru:5050
+  CI_REGISTRY_IMAGE: $CI_REGISTRY/alex_ignatenko/kubernetes-final-project
 
 services:
   - docker:20.10.16-dind
 
 before_script:
   - apk add --no-cache curl bash gettext
+  # Логинимся в правильный registry
+  - echo "$CI_JOB_TOKEN" | docker login -u gitlab-ci-token --password-stdin $CI_REGISTRY
   # Склеиваем части kubeconfig и декодируем
   - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 | base64 -d > kubeconfig
   - export KUBECONFIG=$PWD/kubeconfig
@@ -57,8 +60,6 @@ push-loadgenerator:
     - ls -lh images/
     - docker load < images/loadgenerator.tar.gz
     - docker images | grep loadgenerator
-    - echo "🔑 Logging in to GitLab Registry..."
-    - echo "$CI_JOB_TOKEN" | docker login -u gitlab-ci-token --password-stdin registry.gitlab.com
     - echo "🚀 Pushing image to registry..."
     - docker push $CI_REGISTRY_IMAGE/loadgenerator:$CI_COMMIT_SHORT_SHA
     - docker push $CI_REGISTRY_IMAGE/loadgenerator:latest
