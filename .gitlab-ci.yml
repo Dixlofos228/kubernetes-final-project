@@ -57,6 +57,8 @@ push-loadgenerator:
     - ls -lh images/
     - docker load < images/loadgenerator.tar.gz
     - docker images | grep loadgenerator
+    - echo "🔑 Logging in to GitLab Registry..."
+    - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
     - echo "🚀 Pushing image to registry..."
     - docker push $CI_REGISTRY_IMAGE/loadgenerator:$CI_COMMIT_SHORT_SHA
     - docker push $CI_REGISTRY_IMAGE/loadgenerator:latest
