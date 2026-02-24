@@ -18,7 +18,7 @@ build:
   script:
     - docker build -t $IMAGE_NAME:$IMAGE_TAG .
   only:
-    - main
+    - master
 
 # ------------------------
 # PUSH
@@ -32,7 +32,7 @@ push:
     - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
     - docker push $IMAGE_NAME:$IMAGE_TAG
   only:
-    - main
+    - master
 
 # ------------------------
 # DEPLOY (GKE)
@@ -62,4 +62,4 @@ deploy:
     - kubectl rollout status deployment/loadgenerator
 
   only:
-    - main 
+    - master 
