@@ -62,4 +62,4 @@ deploy:
     - kubectl rollout status deployment/loadgenerator
 
   only:
-    - main
+    - main 
