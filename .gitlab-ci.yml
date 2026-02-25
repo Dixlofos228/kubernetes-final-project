@@ -54,13 +54,16 @@ push-loadgenerator:
 
 deploy-loadgenerator:
   stage: deploy
-  image: dtzar/helm-kubectl:3.14.0
+  image: google/cloud-sdk:alpine
   tags:
     - docker
+
   before_script:
-    - mkdir -p ~/.kube
-    - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 > ~/.kube/config
-    - chmod 600 ~/.kube/config
+    - apk add --no-cache curl bash
+    - gcloud auth activate-service-account --key-file="$GCP_SERVICE_KEY"
+    - gcloud config set project online-boutique-final
+    - gcloud container clusters get-credentials online-boutique-cluster --region us-central1
+    - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 
   script:
     - kubectl get nodes
@@ -71,6 +74,7 @@ deploy-loadgenerator:
         --set image.tag=$CI_COMMIT_SHORT_SHA \
         --set env.config.USERS=10 \
         --wait
+
   only:
     - master
   needs:
