@@ -54,12 +54,13 @@ push-loadgenerator:
 
 deploy-loadgenerator:
   stage: deploy
-  image: google/cloud-sdk:alpine
+  image: google/cloud-sdk:slim
   tags:
     - docker
 
   before_script:
-    - apk add --no-cache curl bash
+    - apt-get update && apt-get install -y curl
+    - gcloud components install kubectl gke-gcloud-auth-plugin --quiet
     - gcloud auth activate-service-account --key-file="$GCP_SERVICE_KEY"
     - gcloud config set project online-boutique-final
     - gcloud container clusters get-credentials online-boutique-cluster --region us-central1
