@@ -59,8 +59,8 @@ deploy-loadgenerator:
     - docker
 
   before_script:
-    - apt-get update && apt-get install -y curl
-    - gcloud components install kubectl gke-gcloud-auth-plugin --quiet
+    - apt-get update
+    - apt-get install -y curl kubectl google-cloud-cli-gke-gcloud-auth-plugin
     - gcloud auth activate-service-account --key-file="$GCP_SERVICE_KEY"
     - gcloud config set project online-boutique-final
     - gcloud container clusters get-credentials online-boutique-cluster --region us-central1
