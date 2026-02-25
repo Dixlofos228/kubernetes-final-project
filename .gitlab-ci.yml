@@ -54,15 +54,13 @@ push-loadgenerator:
 
 deploy-loadgenerator:
   stage: deploy
-  image: google/cloud-sdk:alpine
+  image: dtzar/helm-kubectl:3.14.0
   tags:
     - docker
   before_script:
-    - apk add --no-cache curl bash openssl
     - mkdir -p ~/.kube
     - cat $KUBE_CONFIG_PART1 $KUBE_CONFIG_PART2 > ~/.kube/config
     - chmod 600 ~/.kube/config
-    - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 
   script:
     - kubectl get nodes
